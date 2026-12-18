@@ -29,12 +29,44 @@
  const pages={catalog:['Weapon','Catalog','Browse faction weapon pools by rank and see how many drops each tier receives.'],randomizer:['Faction Drop','Simulator','Roll in-game weapons from a faction tier.'],drugs:['Drug','Catalog','Drug tiers and drop pools will be added later.']};
  function setPage(page,changeHash=true){if(!pages[page])page='catalog';state.page=page;for(const p of Object.keys(pages))$('#'+p+'Page').hidden=p!==page;all('.nav-link').forEach(b=>{b.classList.toggle('active',b.dataset.page===page);if(b.dataset.page===page)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');});const [first,second,subtitle]=pages[page];const title=$('#pageTitle');title.replaceChildren(document.createTextNode(first+' '),el('span','',second));$('#pageSubtitle').textContent=subtitle;$('#heroStats').hidden=page==='drugs';if(changeHash&&location.hash!=='#'+page)history.pushState({},'',`#${page}`);window.scrollTo({top:0,behavior:'instant'});}
  all('[data-page]').filter(b=>!b.classList.contains('tier-tab')).forEach(b=>b.addEventListener('click',()=>setPage(b.dataset.page)));window.addEventListener('hashchange',()=>setPage(location.hash.slice(1),false));
- const select=$('#spinTier');TIERS.forEach(t=>{const o=el('option','',`${t.name} (${describeSpins(t)})`);o.value=t.id;select.append(o);});
+ const select=$('#spinTier');const viewport=$('#reelViewport');const track=$('#reelTrack');
+ const reduced=window.matchMedia('(prefers-reduced-motion: reduce)');
+ const INCLUDE_LOWER_TIERS=false;
+ let activeReelIndex=0;
+ TIERS.forEach(t=>{const o=el('option','',`${t.name} (${describeSpins(t)})`);o.value=t.id;select.append(o);});
  function chosen(){return TIERS.find(t=>t.id===select.value)||TIERS[0];}
- function renderRolls(){const t=chosen();$('#availableSpins').textContent=Math.max(0,t.spins-state.rolls.length);$('#rollCount').textContent=`${state.rolls.length} / ${t.spins}`;const results=$('#results');results.replaceChildren();if(state.rolls.length){state.rolls.forEach(w=>results.append(card(w,t)));}else{const empty=el('div','empty-result');empty.append(el('strong','',t.spins?'No weapons rolled yet.':'Probation receives no spins.'),el('p','',t.spins?'Choose a faction tier and spin to see your drop.':'Select another faction tier to simulate a drop.'));results.append(empty);}$('#spinButton').disabled=state.rolling||t.spins===0||state.rolls.length>=t.spins;$('#spinButton').textContent=state.rolling?'Rolling…':state.rolls.length>=t.spins&&t.spins>0?'All spins used':'Spin weapon';select.disabled=state.rolling;$('#resetSpins').disabled=state.rolling;}
- select.addEventListener('change',()=>{state.rolls=[];renderRolls();});$('#resetSpins').addEventListener('click',()=>{state.rolls=[];renderRolls();});
+ function poolFor(t){const ranks=INCLUDE_LOWER_TIERS?TIERS.slice(TIERS.indexOf(t)):[t];return ranks.flatMap(rank=>rank.weapons.map(weapon=>({weapon,tier:rank})));}
  function randomIndex(n){if(n<=0)return -1;const limit=Math.floor(0x100000000/n)*n;const values=new Uint32Array(1);do{crypto.getRandomValues(values);}while(values[0]>=limit);return values[0]%n;}
- $('#spinButton').addEventListener('click',()=>{const t=chosen();if(state.rolling||state.rolls.length>=t.spins)return;const remaining=t.weapons.filter(w=>!state.rolls.some(r=>r[0]===w[0]));if(!remaining.length)return;state.rolling=true;renderRolls();const delay=window.matchMedia('(prefers-reduced-motion: reduce)').matches?0:430;setTimeout(()=>{state.rolls.push(remaining[randomIndex(remaining.length)]);state.rolling=false;renderRolls();},delay);});
+ function sample(pool){return pool[randomIndex(pool.length)];}
+ function makeReelCard(entry){const {weapon,tier}=entry;const item=el('div','reel-card');item.style.setProperty('--tier',tier.color);const art=el('div','reel-art');picture(art,weapon[0],weapon[1],false);const name=el('div','reel-name',weapon[1]);item.append(art,name,el('span','reel-tier',tier.name));return item;}
+ function rebuildReel(pool,length,winner=null,index=-1){const fragment=document.createDocumentFragment();for(let i=0;i<length;i++){const entry=i===index?winner:sample(pool);fragment.append(makeReelCard(entry));}track.replaceChildren(fragment);}
+ function reelPosition(index){const card=track.children[index];if(!card||!viewport.clientWidth)return 0;return viewport.clientWidth/2-card.offsetLeft-card.offsetWidth/2;}
+ function centerReel(){track.style.transform=`translateX(${reelPosition(activeReelIndex)}px)`;}
+ function previewReel(){const t=chosen(),pool=poolFor(t);$('#reelDisabled').hidden=t.spins>0;viewport.hidden=t.spins===0;if(!t.spins||!pool.length){track.replaceChildren();return;}rebuildReel(pool,19);activeReelIndex=6;centerReel();}
+ function renderRolls(){const t=chosen();const completed=state.rolls.length;$('#availableSpins').textContent=Math.max(0,t.spins-completed);$('#rollCount').textContent=`${completed} / ${t.spins}`;$('#spinProgress').style.width=t.spins?`${completed/t.spins*100}%`:'0%';const results=$('#results');results.replaceChildren();if(completed){state.rolls.forEach(entry=>{const c=card(entry.weapon,entry.tier);if(INCLUDE_LOWER_TIERS)c.querySelector('.card-info').append(el('span','result-tier',entry.tier.name));results.append(c);});}else{const empty=el('div','empty-result');empty.append(el('strong','',t.spins?'No weapons rolled yet.':'Probation receives no spins.'),el('p','',t.spins?'Select your faction tier and roll the full drop.':'Select another faction tier to simulate a drop.'));results.append(empty);}$('#spinButton').disabled=state.rolling||t.spins===0;$('#spinButton').textContent=state.rolling?'Spinning...':!t.spins?'No spins':completed===t.spins?'Spin again':`Spin ${t.spins} ${t.spins===1?'drop':'drops'}`;select.disabled=state.rolling;$('#resetSpins').disabled=state.rolling;$('#spinStatus').textContent=!t.spins?'No spins for this rank':state.rolling?`Spinning ${Math.min(completed+1,t.spins)} of ${t.spins}`:completed===t.spins?'Drop complete':`${t.name} ready to spin`;}
+ function resetDrops(){state.rolls=[];previewReel();renderRolls();}
+ select.addEventListener('change',resetDrops);$('#resetSpins').addEventListener('click',resetDrops);
+ function pause(ms){return new Promise(resolve=>setTimeout(resolve,ms));}
+ async function animateSpin(pool,winner){
+   const landingIndex=29+randomIndex(5);
+   rebuildReel(pool,landingIndex+9,winner,landingIndex);
+   const start=6;activeReelIndex=start;centerReel();
+   const from=reelPosition(start),to=reelPosition(landingIndex);
+   const duration=reduced.matches?0:2300;
+   const finish=()=>{activeReelIndex=landingIndex;centerReel();track.children[landingIndex]?.classList.add('is-winner');};
+   if(!duration||!viewport.clientWidth||typeof track.animate!=='function'){finish();return;}
+   const anim=track.animate([{transform:`translateX(${from}px)`},{transform:`translateX(${to}px)`}],{duration,easing:'cubic-bezier(.08,.68,.12,1)',fill:'forwards'});
+   try{await anim.finished;}catch{}finally{anim.cancel();finish();}
+ }
+ $('#spinButton').addEventListener('click',async()=>{
+   const t=chosen(),pool=poolFor(t);if(state.rolling||!t.spins||pool.length<t.spins)return;
+   state.rolls=[];state.rolling=true;renderRolls();
+   try{for(let i=0;i<t.spins;i++){const remaining=pool.filter(entry=>!state.rolls.some(r=>r.weapon[0]===entry.weapon[0]));const winner=sample(remaining);await animateSpin(pool,winner);state.rolls.push(winner);renderRolls();if(i<t.spins-1)await pause(reduced.matches?0:400);}}
+   finally{state.rolling=false;renderRolls();}
+ });
+ if(typeof ResizeObserver!=='undefined'){new ResizeObserver(()=>{if(!state.rolling)centerReel();}).observe(viewport);}else window.addEventListener('resize',()=>{if(!state.rolling)centerReel();});
  const theme=$('#themeToggle');function applyTheme(light){document.body.classList.toggle('light',light);theme.querySelector('span').textContent=light?'☀':'☾';theme.setAttribute('aria-label',light?'Switch dark theme':'Switch light theme');try{localStorage.setItem('htown-theme',light?'light':'dark');}catch{}}let light=false;try{light=localStorage.getItem('htown-theme')==='light';}catch{}applyTheme(light);theme.addEventListener('click',()=>applyTheme(!document.body.classList.contains('light')));
- renderTabs();renderCatalog();renderRolls();setPage(location.hash.slice(1)||'catalog',false);
+ renderTabs();renderCatalog();resetDrops();setPage(location.hash.slice(1)||'catalog',false);
 })();
+
+

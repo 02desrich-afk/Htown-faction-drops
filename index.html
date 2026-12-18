@@ -6,10 +6,11 @@
 <meta name="theme-color" content="#100e18">
 <title>H-Town Stories | Weapon Catalog</title>
 <meta name="description" content="H-Town Stories faction weapon tiers and drop simulator for FiveM roleplay.">
-<link rel="stylesheet" href="style.css">
+<link rel="icon" type="image/webp" href="assets/htown-logo.webp">
+<link rel="stylesheet" href="style.css?v=2">
 </head>
 <body>
-<header class="topbar"><div class="topbar-inner"><a class="brand" href="#catalog" aria-label="H-Town Stories home"><span class="brand-mark">H<span>★</span></span><span><strong>H-TOWN</strong><small>STORIES</small></span></a><nav aria-label="Main navigation"><button class="nav-link active" data-page="catalog">Weapons</button><button class="nav-link" data-page="randomizer">Drop Simulator</button><button class="nav-link" data-page="drugs">Drugs</button></nav><button id="themeToggle" class="icon-button" aria-label="Switch light theme" title="Switch theme"><span aria-hidden="true">☾</span></button></div></header>
+<header class="topbar"><div class="topbar-inner"><a class="brand has-logo" href="#catalog" aria-label="H-Town Stories home"><img class="brand-logo" src="assets/htown-logo.webp" alt="" width="64" height="64"><span><strong>H-TOWN</strong><small>STORIES</small></span></a><nav aria-label="Main navigation"><button class="nav-link active" data-page="catalog">Weapons</button><button class="nav-link" data-page="randomizer">Drop Simulator</button><button class="nav-link" data-page="drugs">Drugs</button></nav><button id="themeToggle" class="icon-button" aria-label="Switch light theme" title="Switch theme"><span aria-hidden="true">☾</span></button></div></header>
 <main class="shell">
 <section class="hero"><div class="hero-inner"><div class="hero-copy"><div class="eyebrow"><i></i> H-Town Stories · FiveM RP</div><h1 id="pageTitle">Weapon <span>Catalog</span></h1><p id="pageSubtitle">Browse faction weapon pools by rank and see how many drops each tier receives.</p></div><div class="hero-stats" id="heroStats"><div><strong id="weaponCount">74</strong><small>Weapons</small></div><div><strong>6</strong><small>Ranks</small></div><div><strong>6</strong><small>Max spins</small></div></div></div></section>
 <section id="catalogPage" class="page">
@@ -17,12 +18,23 @@
 <div id="catalog" class="catalog" aria-live="polite"></div>
 </section>
 <section id="randomizerPage" class="page" hidden>
-<div class="sim-layout"><article class="panel sim-controls"><div class="panel-kicker">FACTION DROPS</div><h2>Simulate your drop</h2><p>Select a rank to roll its weapon pool. Each spin awards one weapon from the selected rank.</p><label for="spinTier">Faction tier</label><select id="spinTier"></select><div class="spin-allowance"><span>Available spins</span><strong id="availableSpins">6</strong></div><div class="spin-actions"><button class="primary" id="spinButton">Spin weapons</button><button class="secondary" id="resetSpins">Reset</button></div><p class="small-note" id="spinNote">Simulation only — no actual server inventory changes.</p></article><article class="panel sim-results"><div class="results-head"><div><div class="panel-kicker">DROP RESULTS</div><h2>Your weapons</h2></div><span id="rollCount">0 / 6</span></div><div id="results" class="result-grid" aria-live="polite"><div class="empty-result"><strong>No weapons rolled yet.</strong><p>Choose a faction tier and spin to see your drop.</p></div></div></article></div>
+  <article class="panel spin-chamber">
+    <div class="chamber-head"><div><div class="panel-kicker">FACTION DROPS</div><h2>Simulate your drop</h2></div><div class="spin-counter"><span>Spins remaining</span><strong id="availableSpins">6</strong></div></div>
+    <div class="spin-toolbar"><div class="spin-select"><label for="spinTier">Faction tier</label><select id="spinTier"></select></div><button class="primary" id="spinButton">Spin all drops</button><button class="secondary" id="resetSpins">Reset</button></div>
+    <div class="reel-wrap" id="reelWrap"><div class="reel-viewport" id="reelViewport" aria-hidden="true"><div class="reel-track" id="reelTrack"></div><div class="reel-shade left"></div><div class="reel-shade right"></div><div class="reel-indicator"></div></div><div class="reel-disabled" id="reelDisabled" hidden>Probation has no weapon spins.</div></div>
+    <div class="spin-status" aria-live="polite"><span id="spinStatus">Ready to spin</span><span id="rollCount">0 / 6</span></div>
+    <div class="spin-progress" aria-hidden="true"><div id="spinProgress"></div></div>
+    <p class="small-note" id="spinNote">Simulation only. No actual server inventory changes.</p>
+  </article>
+  <article class="panel drop-panel"><div class="results-head"><div><div class="panel-kicker">DROP RESULTS</div><h2>Your weapons</h2></div></div><div id="results" class="result-grid" aria-live="polite"></div></article>
 </section>
 <section id="drugsPage" class="page" hidden><article class="panel empty-drugs"><span class="drug-icon" aria-hidden="true">+</span><h2>Drug catalog coming soon</h2><p>H-Town Stories drug tiers and drop pools will be added here when they're ready.</p><button class="secondary" data-page="catalog">Back to weapons</button></article></section>
 </main>
 <footer><div><strong>H-TOWN STORIES</strong><span>FiveM roleplay reference · In-game content only</span></div><a href="#catalog">Weapon catalog</a></footer>
 <dialog id="detailDialog"><div class="detail-head"><div><div class="panel-kicker" id="detailTier"></div><h2 id="detailName"></h2></div><button id="closeDetail" class="icon-button" aria-label="Close details">×</button></div><div id="detailPicture" class="detail-picture"></div><div class="detail-code"><div><small>Spawn code</small><code id="detailCode"></code></div><button id="copyCode" class="secondary">Copy</button></div></dialog>
 <div id="toast" role="status"></div>
-<script src="weapons.js"></script><script src="assets/image-map.js"></script><script src="app.js"></script>
+<script src="weapons.js"></script><script src="assets/image-map.js"></script><script src="app.js?v=2"></script>
 </body></html>
+
+
+
